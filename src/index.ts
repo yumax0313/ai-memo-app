@@ -2,15 +2,21 @@ import { Hono } from 'hono'
 import { css } from './style'
 import { js } from './client'
 
-const app = new Hono()
+// 👇 ここで「AIを使うよ！」と定義してあげます（型定義）
+type Bindings = {
+  AI: any
+}
 
-// 1. 【CSS】
+// Honoを作成するときに、この定義を渡します
+const app = new Hono<{ Bindings: Bindings }>()
+
+// 1. CSS配信
 app.get('/style.css', (c) => c.text(css, 200, { 'Content-Type': 'text/css' }))
 
-// 2. 【JS】
+// 2. JS配信
 app.get('/client.js', (c) => c.text(js, 200, { 'Content-Type': 'text/javascript' }))
 
-// 3. 【HTML】トップページ
+// 3. HTML配信
 app.get('/', (c) => {
   return c.html(`
     <!DOCTYPE html>
@@ -32,10 +38,10 @@ app.get('/', (c) => {
   `)
 })
 
-// 4. 【AI】バックエンド処理 (ここは前のまま機能します)
+// 4. AI処理
 app.post('/ask', async (c) => {
   try {
-    const { text } = await c.req.json()
+    const { text } = await c.req.json<{ text: string }>() // 👈 入力データの型も指定！
     
     // Cloudflare Workers AI を実行
     const answer = await c.env.AI.run('@cf/meta/llama-3-8b-instruct', {
